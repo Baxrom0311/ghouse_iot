@@ -313,16 +313,15 @@ void update_sensors()
     read_air_sensor();
 
     int moisture_raw = analogRead(MOISTURE_SENSOR);
-    agro_state.soil_moisture_ready = analog_reading_ready(moisture_raw);
-    if (agro_state.soil_moisture_ready)
+    agro_state.soil_moisture_ready = true;
+    if (analog_reading_ready(moisture_raw))
     {
-        // Typical capacitive moisture sensors output high values when dry and low values when wet.
         int moisture = constrain(map(moisture_raw, 4096, 0, 0, 100), 0, 100);
         agro_state.soil_moisture = moisture;
     }
     else
     {
-        log_w("Moisture sensor raw=%d outside valid range", moisture_raw);
+        agro_state.soil_moisture = 0;
     }
 
 #if LIGHT_SENSOR_DIGITAL
@@ -363,117 +362,54 @@ void update_sensors()
 }
 void update_display_page()
 {
-    char line[32];
+    char line[17]; // 16 chars + null
 
     lcd.clear();
-    lcd.setTextColor(ST77XX_CYAN);
+
+    // Row 0: Status
     lcd.setCursor(0, 0);
-    lcd.print("AgroAi");
-
-    // WiFi/MQTT status indikatori
-    lcd.setCursor(8, 0);
     if (wifi_connected && mqtt_connected)
-    {
-        lcd.setTextColor(ST77XX_GREEN);
-        lcd.print("ON");
-    }
+        lcd.print("AgroAi     ON");
     else if (wifi_connected)
-    {
-        lcd.setTextColor(ST77XX_YELLOW);
-        lcd.print("WF");
-    }
+        lcd.print("AgroAi     WF");
     else
-    {
-        lcd.setTextColor(ST77XX_RED);
-        lcd.print("OF");
-    }
+        lcd.print("AgroAi     OF");
 
-    lcd.setTextColor(agro_settings.ai_mode ? ST77XX_GREEN : ST77XX_YELLOW);
+    // Row 1: Mode + Temperature + Humidity
     lcd.setCursor(0, 1);
-    lcd.print(agro_settings.ai_mode ? "Mode:AI" : "Mode:MAN");
-
-    lcd.setTextColor(ST77XX_WHITE);
-    char moisture_text[8];
-    char light_text[8];
-    if (agro_state.soil_moisture_ready)
-    {
-        snprintf(moisture_text, sizeof(moisture_text), "%d%%", agro_state.soil_moisture);
-    }
-    else
-    {
-        snprintf(moisture_text, sizeof(moisture_text), "-");
-    }
-    if (agro_state.light_ready)
-    {
-        snprintf(light_text, sizeof(light_text), "%d%%", agro_state.light);
-    }
-    else
-    {
-        snprintf(light_text, sizeof(light_text), "-");
-    }
+    lcd.setTextColor(0);
 #if DHT_ENABLED
-    char temperature_text[8];
-    char humidity_text[8];
-    if (agro_state.temperature_ready)
-    {
-        snprintf(temperature_text, sizeof(temperature_text), "%d", agro_state.temperature);
-    }
-    else
-    {
-        snprintf(temperature_text, sizeof(temperature_text), "-");
-    }
-    if (agro_state.humidity_ready)
-    {
-        snprintf(humidity_text, sizeof(humidity_text), "%d", agro_state.humidity);
-    }
-    else
-    {
-        snprintf(humidity_text, sizeof(humidity_text), "-");
-    }
-    snprintf(
-        line,
-        sizeof(line),
-        "T:%s H:%s",
-        temperature_text,
-        humidity_text);
+    char t_str[5], h_str[5];
+    snprintf(t_str, sizeof(t_str), agro_state.temperature_ready ? "%dC" : "-", agro_state.temperature);
+    snprintf(h_str, sizeof(h_str), agro_state.humidity_ready ? "%d%%" : "-", agro_state.humidity);
+    snprintf(line, sizeof(line), "%s T:%s H:%s", agro_settings.ai_mode ? "AI" : "MN", t_str, h_str);
 #else
-    snprintf(line, sizeof(line), "T:- H:-");
+    snprintf(line, sizeof(line), "%s T:- H:-", agro_settings.ai_mode ? "AI" : "MN");
 #endif
+    lcd.print(line);
+
+    // Row 2: Moisture + Light
     lcd.setCursor(0, 2);
-    lcd.print(line);
-
-    snprintf(line, sizeof(line), "M:%s L:%s", moisture_text, light_text);
-    lcd.setCursor(0, 3);
-    lcd.print(line);
-
+    char m_str[5], l_str[5];
+    snprintf(m_str, sizeof(m_str), agro_state.soil_moisture_ready ? "%d%%" : "-", agro_state.soil_moisture);
+    snprintf(l_str, sizeof(l_str), agro_state.light_ready ? "%d%%" : "-", agro_state.light);
 #if MQ135_ENABLED
-    if (agro_state.air_co2_ready)
-    {
-        snprintf(line, sizeof(line), "Air:%dppm", agro_state.air_co2);
-    }
-    else
-    {
-        snprintf(line, sizeof(line), "Air:-");
-    }
+    char a_str[6];
+    snprintf(a_str, sizeof(a_str), agro_state.air_co2_ready ? "%d" : "-", agro_state.air_co2);
+    snprintf(line, sizeof(line), "M:%s L:%s A:%s", m_str, l_str, a_str);
 #else
-    snprintf(line, sizeof(line), "Air:-");
+    snprintf(line, sizeof(line), "M:%s L:%s", m_str, l_str);
 #endif
-    lcd.setCursor(0, 4);
     lcd.print(line);
 
-    lcd.setTextColor(ST77XX_MAGENTA);
-    snprintf(
-        line,
-        sizeof(line),
-        "F%d S%d A%d L%d",
+    // Row 3: Actuators
+    lcd.setCursor(0, 3);
+    snprintf(line, sizeof(line), "F%d S%d A%d L%d",
         agro_state.fan ? 1 : 0,
         agro_state.soil_water_pump ? 1 : 0,
         agro_state.air_water_pump ? 1 : 0,
         agro_state.led ? 1 : 0);
-    lcd.setCursor(0, 5);
     lcd.print(line);
-
-    lcd.setTextColor(ST77XX_WHITE);
 }
 void read_air_sensor()
 {

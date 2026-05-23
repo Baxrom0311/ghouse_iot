@@ -4,10 +4,10 @@
 #include "DHT.h"
 #include "FastLED.h"
 
-#define FAN_PIN 25
+#define FAN_PIN 26
 #define SOIL_WATER_PUMP 27
 #define AIR_WATER_PUMP 14
-#define LED_RELAY_PIN 26
+#define LED_RELAY_PIN 25
 // Set to 1 if your relay module turns ON when the input pin goes LOW.
 #define FAN_ACTIVE_LOW 1
 #define SOIL_WATER_PUMP_ACTIVE_LOW 1
