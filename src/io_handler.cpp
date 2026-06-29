@@ -362,22 +362,24 @@ void update_sensors()
 }
 void update_display_page()
 {
-    char line[17]; // 16 chars + null
+    char line[14]; // 13 chars + null
 
-    lcd.clear();
+    lcd.drawBorder(0xFFE0); // Yellow border
+    lcd.setTextColor(0xFFE0); // Yellow text
 
     // Row 0: Status
+    lcd.clearRow(0);
     lcd.setCursor(0, 0);
     if (wifi_connected && mqtt_connected)
-        lcd.print("AgroAi     ON");
+        lcd.print("AgroAi   ON");
     else if (wifi_connected)
-        lcd.print("AgroAi     WF");
+        lcd.print("AgroAi   WF");
     else
-        lcd.print("AgroAi     OF");
+        lcd.print("AgroAi   OF");
 
     // Row 1: Mode + Temperature + Humidity
+    lcd.clearRow(1);
     lcd.setCursor(0, 1);
-    lcd.setTextColor(0);
 #if DHT_ENABLED
     char t_str[5], h_str[5];
     snprintf(t_str, sizeof(t_str), agro_state.temperature_ready ? "%dC" : "-", agro_state.temperature);
@@ -388,21 +390,22 @@ void update_display_page()
 #endif
     lcd.print(line);
 
-    // Row 2: Moisture + Light
+    // Row 2: Moisture + Air
+    lcd.clearRow(2);
     lcd.setCursor(0, 2);
-    char m_str[5], l_str[5];
+    char m_str[5];
     snprintf(m_str, sizeof(m_str), agro_state.soil_moisture_ready ? "%d%%" : "-", agro_state.soil_moisture);
-    snprintf(l_str, sizeof(l_str), agro_state.light_ready ? "%d%%" : "-", agro_state.light);
 #if MQ135_ENABLED
     char a_str[6];
     snprintf(a_str, sizeof(a_str), agro_state.air_co2_ready ? "%d" : "-", agro_state.air_co2);
-    snprintf(line, sizeof(line), "M:%s L:%s A:%s", m_str, l_str, a_str);
+    snprintf(line, sizeof(line), "M:%s A:%s", m_str, a_str);
 #else
-    snprintf(line, sizeof(line), "M:%s L:%s", m_str, l_str);
+    snprintf(line, sizeof(line), "M:%s L:%s", m_str, agro_state.light_ready ? "+" : "-");
 #endif
     lcd.print(line);
 
     // Row 3: Actuators
+    lcd.clearRow(3);
     lcd.setCursor(0, 3);
     snprintf(line, sizeof(line), "F%d S%d A%d L%d",
         agro_state.fan ? 1 : 0,

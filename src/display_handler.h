@@ -18,7 +18,7 @@
 #define TFT_BACKLIGHT_ACTIVE_LOW 0
 #define TFT_ROTATION 1
 #define TFT_TEXT_SIZE 2
-#define TFT_INIT_TAB INITR_BLACKTAB
+#define TFT_INIT_TAB INITR_GREENTAB
 #define TFT_SPI_FREQUENCY 8000000
 
 #elif defined(DISPLAY_LCD_I2C)
@@ -40,9 +40,11 @@ public:
     void init();
     void backlight(bool enabled = true);
     void clear();
+    void clearRow(uint8_t row);
     void setCursor(uint8_t col, uint8_t row);
     void setTextColor(uint16_t color);
     void setTextSize(uint8_t size);
+    void drawBorder(uint16_t color);
     size_t write(uint8_t value) override;
 
     using Print::print;
@@ -62,6 +64,7 @@ private:
     uint8_t cursor_col = 0;
     uint8_t cursor_row = 0;
     bool initialized = false;
+    bool border_drawn = false;
 
     void lock();
     void unlock();

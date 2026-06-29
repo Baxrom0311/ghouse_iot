@@ -24,6 +24,7 @@ void AgroDisplay::init()
     tft.setTextColor(ST77XX_WHITE, ST77XX_BLACK);
     tft.fillScreen(ST77XX_BLACK);
     initialized = true;
+    border_drawn = false;
     digitalWrite(TFT_BL_PIN, TFT_BACKLIGHT_ACTIVE_LOW ? LOW : HIGH);
     unlock();
 }
@@ -38,7 +39,32 @@ void AgroDisplay::backlight(bool enabled)
 void AgroDisplay::clear()
 {
     lock();
-    if (initialized) { tft.fillScreen(ST77XX_BLACK); cursor_col = 0; cursor_row = 0; }
+    if (initialized) { tft.fillScreen(ST77XX_BLACK); cursor_col = 0; cursor_row = 0; border_drawn = false; }
+    unlock();
+}
+
+void AgroDisplay::clearRow(uint8_t row)
+{
+    lock();
+    if (initialized) {
+        int16_t y = row * LINE_HEIGHT * text_size;
+        // Clear inside border area (leave 2px border on each side)
+        tft.fillRect(3, y + 3, tft.width() - 6, LINE_HEIGHT * text_size, ST77XX_BLACK);
+        cursor_col = 0;
+        cursor_row = row;
+        tft.setCursor(4, y + 4);
+    }
+    unlock();
+}
+
+void AgroDisplay::drawBorder(uint16_t color)
+{
+    lock();
+    if (initialized && !border_drawn) {
+        tft.drawRect(0, 0, tft.width(), tft.height(), color);
+        tft.drawRect(1, 1, tft.width() - 2, tft.height() - 2, color);
+        border_drawn = true;
+    }
     unlock();
 }
 
@@ -46,7 +72,7 @@ void AgroDisplay::setCursor(uint8_t col, uint8_t row)
 {
     lock();
     cursor_col = col; cursor_row = row;
-    if (initialized) tft.setCursor(col * CHAR_WIDTH * text_size, row * LINE_HEIGHT * text_size);
+    if (initialized) tft.setCursor(col * CHAR_WIDTH * text_size + 4, row * LINE_HEIGHT * text_size + 4);
     unlock();
 }
 
@@ -68,7 +94,7 @@ size_t AgroDisplay::write(uint8_t value)
 {
     lock();
     if (!initialized) { unlock(); return 0; }
-    if (value == '\n') { cursor_col = 0; cursor_row++; tft.setCursor(0, cursor_row * LINE_HEIGHT * text_size); unlock(); return 1; }
+    if (value == '\n') { cursor_col = 0; cursor_row++; tft.setCursor(4, cursor_row * LINE_HEIGHT * text_size + 4); unlock(); return 1; }
     size_t w = tft.write(value);
     cursor_col++;
     unlock();
@@ -106,6 +132,21 @@ void AgroDisplay::clear()
     if (initialized) { lcd_hw.clear(); cursor_col = 0; cursor_row = 0; }
     unlock();
 }
+
+void AgroDisplay::clearRow(uint8_t row)
+{
+    lock();
+    if (initialized) {
+        lcd_hw.setCursor(0, row);
+        for (uint8_t i = 0; i < LCD_COLS; i++) lcd_hw.write(' ');
+        lcd_hw.setCursor(0, row);
+        cursor_col = 0;
+        cursor_row = row;
+    }
+    unlock();
+}
+
+void AgroDisplay::drawBorder(uint16_t) {} // LCD has no border
 
 void AgroDisplay::setCursor(uint8_t col, uint8_t row)
 {

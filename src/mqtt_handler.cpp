@@ -3,6 +3,9 @@
 #include <io_handler.h>
 #include <ctype.h>
 #include <time.h>
+#if ENABLE_VISION
+#include "vision_inference.h"
+#endif
 
 #if MQTT_TLS_ENABLED
 namespace
@@ -62,6 +65,9 @@ String topic_log;
 String topic_status;
 String topic_command_ack;
 String topic_topic_id_update;
+#if ENABLE_VISION
+String topic_vision;
+#endif
 uint32_t telemetry_sequence = 0;
 constexpr uint8_t MQTT_CALLBACKS_PER_LOOP = 16;
 
@@ -125,6 +131,9 @@ void refresh_topics()
     topic_status = build_topic("/status");
     topic_command_ack = build_topic("/command/ack");
     topic_topic_id_update = build_topic("/system/topic_id");
+#if ENABLE_VISION
+    topic_vision = build_topic("/vision");
+#endif
 }
 } // namespace
 
@@ -665,5 +674,19 @@ void callback_handler()
                 received_callback.status,
                 received_callback.message);
         }
+#if ENABLE_VISION
+        else if (received_callback.type == CallbackType::CLB_VISION)
+        {
+            JsonDocument doc;
+            doc["class"] = PLANT_CLASSES[vision_state.class_id];
+            doc["confidence"] = serialized(String(vision_state.confidence, 3));
+            doc["health"] = vision_state.health;
+            doc["risk_score"] = serialized(String(vision_state.risk_score, 3));
+            doc["latency_ms"] = serialized(String(vision_state.latency_ms, 1));
+            String output;
+            serializeJson(doc, output);
+            mqtt_client.publish(topic_vision.c_str(), output.c_str(), 1);
+        }
+#endif
     }
 }

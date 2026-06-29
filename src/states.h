@@ -60,8 +60,26 @@ struct Command
 enum class CallbackType
 {
     CLB_UPDATE,
-    CLB_COMMAND_ACK
+    CLB_COMMAND_ACK,
+#if ENABLE_VISION
+    CLB_VISION
+#endif
 };
+
+#if ENABLE_VISION
+struct VisionState
+{
+    uint8_t class_id = 0;
+    float confidence = 0.0f;
+    uint8_t health = 0;     // PlantHealth enum value
+    float risk_score = 0.0f;
+    float latency_ms = 0.0f;
+};
+
+extern VisionState vision_state;
+extern volatile bool vision_ready;
+void vision_task(void *param);
+#endif
 struct Callback
 {
     CallbackType type;

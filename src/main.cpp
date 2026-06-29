@@ -8,6 +8,10 @@
 #include <esp_task_wdt.h>
 #include <esp_idf_version.h>
 #include <time.h>
+#if ENABLE_VISION
+#include "camera_handler.h"
+#include "vision_web.h"
+#endif
 
 namespace
 {
@@ -45,9 +49,12 @@ void io_task(void *parameter)
 
 void connect_wifi()
 {
-  WiFi.mode(WIFI_STA);
-  WiFi.setAutoReconnect(true);
-  WiFi.persistent(false);
+  // AP mode — ESP32 o'zi WiFi tarqatadi (192.168.4.1)
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.softAP("ESP32CAM-Vision", "12345678");
+  log_i("AP started: ESP32CAM-Vision / 12345678 -> 192.168.4.1");
+
+  // STA mode — routerga ham ulanadi (MQTT uchun)
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   uint32_t wifi_connect_started = millis();
   while (WiFi.status() != WL_CONNECTED &&
@@ -58,9 +65,14 @@ void connect_wifi()
     log_i(".");
   }
   wifi_connected = (WiFi.status() == WL_CONNECTED);
-  if (!wifi_connected)
+  if (wifi_connected)
   {
-    log_w("Wi-Fi connection timed out, continuing offline");
+    log_i("STA connected: %s", WiFi.localIP().toString().c_str());
+  }
+  else
+  {
+    log_w("STA failed, AP-only mode (192.168.4.1)");
+    wifi_connected = true; // AP ishlayapti, web server accessible
   }
 }
 
@@ -163,6 +175,13 @@ void setup()
     xTaskCreatePinnedToCore(mqtt_task, "mqtt_task", 8192, nullptr, 2, nullptr, 0);
     ota_setup();
     mqtt_task_started = true;
+#if ENABLE_VISION
+    if (camera_init()) {
+      xTaskCreatePinnedToCore(vision_task, "vision_task", 16384, nullptr, 1, nullptr, 0);
+      log_i("Vision task started on core 0");
+      vision_web_setup();
+    }
+#endif
   }
   else
   {
@@ -193,6 +212,9 @@ void loop()
   if (wifi_connected)
   {
     ota_loop();
+#if ENABLE_VISION
+    vision_web_loop();
+#endif
   }
   vTaskDelay(pdMS_TO_TICKS(50));
 }

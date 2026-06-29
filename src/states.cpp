@@ -13,6 +13,11 @@ volatile bool state_update_queued = false;
 volatile bool wifi_connected = false;
 volatile bool mqtt_connected = false;
 
+#if ENABLE_VISION
+VisionState vision_state;
+volatile bool vision_ready = false;
+#endif
+
 namespace
 {
 Preferences preferences;
