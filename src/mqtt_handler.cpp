@@ -17,14 +17,14 @@ PicoMQTT::Client mqtt_client(
     mqtt_transport,
     MQTT_BROKER_HOST,
     MQTT_BROKER_PORT,
-    MQTT_CLIENT_ID,
+    MQTT_DEVICE_CLIENT_ID,
     MQTT_USERNAME,
     MQTT_PASSWORD);
 #else
 PicoMQTT::Client mqtt_client(
     MQTT_BROKER_HOST,
     MQTT_BROKER_PORT,
-    MQTT_CLIENT_ID,
+    MQTT_DEVICE_CLIENT_ID,
     MQTT_USERNAME,
     MQTT_PASSWORD);
 #endif
@@ -86,7 +86,7 @@ String build_topic(const char *suffix)
 
 String build_client_topic(const char *suffix)
 {
-    return String(MQTT_CLIENT_ID) + suffix;
+    return String(MQTT_DEVICE_CLIENT_ID) + suffix;
 }
 
 bool valid_topic_id(const String &topic_id)

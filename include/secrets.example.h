@@ -10,6 +10,9 @@
 // Example: main ESP32 MQTT_CLIENT_ID="greenhouse-2-main"; ESP32-CAM
 // MQTT_CLIENT_ID="greenhouse-2-cam"; both MQTT_TOPIC_ID="greenhouse-2".
 #define MQTT_TOPIC_ID MQTT_CLIENT_ID
+// Optional override for the actual broker client id. If omitted, esp32cam uses
+// MQTT_CLIENT_ID "-cam" automatically and regular boards use MQTT_CLIENT_ID.
+// #define MQTT_DEVICE_CLIENT_ID "greenhouse-2-cam"
 #define MQTT_TLS_ENABLED 1
 #define MQTT_USERNAME ""
 #define MQTT_PASSWORD ""
