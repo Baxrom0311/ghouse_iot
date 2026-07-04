@@ -5,6 +5,11 @@
 #define MQTT_BROKER_HOST "mqtt.boos.uz"
 #define MQTT_BROKER_PORT 443
 #define MQTT_CLIENT_ID "<unique-device-id>"
+// MQTT_TOPIC_ID is the greenhouse topic root. Keep it the same across boards
+// that belong to one greenhouse, but keep MQTT_CLIENT_ID unique per board.
+// Example: main ESP32 MQTT_CLIENT_ID="greenhouse-2-main"; ESP32-CAM
+// MQTT_CLIENT_ID="greenhouse-2-cam"; both MQTT_TOPIC_ID="greenhouse-2".
+#define MQTT_TOPIC_ID MQTT_CLIENT_ID
 #define MQTT_TLS_ENABLED 1
 #define MQTT_USERNAME ""
 #define MQTT_PASSWORD ""

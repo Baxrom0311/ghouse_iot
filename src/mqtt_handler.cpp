@@ -84,6 +84,11 @@ String build_topic(const char *suffix)
     return agro_mqtt_topic_id + suffix;
 }
 
+String build_client_topic(const char *suffix)
+{
+    return String(MQTT_CLIENT_ID) + suffix;
+}
+
 bool valid_topic_id(const String &topic_id)
 {
     if (topic_id.isEmpty() || topic_id.length() > 64)
@@ -127,8 +132,8 @@ void refresh_topics()
     topic_settings = build_topic("/settings");
     topic_ping = build_topic("/ping");
     topic_state = build_topic("/state");
-    topic_log = build_topic("/log");
-    topic_status = build_topic("/status");
+    topic_log = build_client_topic("/log");
+    topic_status = build_client_topic("/status");
     topic_command_ack = build_topic("/command/ack");
     topic_topic_id_update = build_topic("/system/topic_id");
 #if ENABLE_VISION
@@ -270,6 +275,7 @@ void mqtt_setup()
         static_cast<unsigned>(MQTT_BROKER_PORT),
         MQTT_TLS_ENABLED);
     refresh_topics();
+#if GREENHOUSE_IO_ENABLED
     mqtt_client.subscribe(topic_mode_ai.c_str(), ai_mode);
 
     mqtt_client.subscribe(topic_soil_water_pump_control.c_str(), soil_water_pump_control);
@@ -283,6 +289,7 @@ void mqtt_setup()
     mqtt_client.subscribe(topic_light_settings.c_str(), light_settings);
     mqtt_client.subscribe(topic_air_settings.c_str(), air_settings);
     mqtt_client.subscribe(topic_settings.c_str(), bulk_settings);
+#endif
 
     mqtt_client.subscribe(topic_ping.c_str(), ping_mqtt);
     mqtt_client.subscribe(topic_topic_id_update.c_str(), topic_id_update);

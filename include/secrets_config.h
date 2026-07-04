@@ -21,6 +21,10 @@
 #define MQTT_PASSWORD ""
 #endif
 
+#ifndef MQTT_TOPIC_ID
+#define MQTT_TOPIC_ID MQTT_CLIENT_ID
+#endif
+
 #ifndef MQTT_BROKER_HOST
 #ifdef MQTT_BROKER_IP
 #define MQTT_BROKER_HOST MQTT_BROKER_IP
