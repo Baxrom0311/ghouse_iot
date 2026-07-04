@@ -23,6 +23,9 @@ constexpr UBaseType_t MQTT_TO_IO_QUEUE_LENGTH = 16;
 constexpr UBaseType_t IO_TO_MQTT_QUEUE_LENGTH = 32;
 uint32_t last_wifi_reconnect_attempt = 0;
 bool mqtt_task_started = false;
+#if ENABLE_VISION
+bool vision_web_started = false;
+#endif
 
 void mqtt_task(void *parameter)
 {
@@ -49,12 +52,14 @@ void io_task(void *parameter)
 
 void connect_wifi()
 {
+#if ENABLE_VISION
   // AP mode — ESP32 o'zi WiFi tarqatadi (192.168.4.1)
   WiFi.mode(WIFI_AP_STA);
   WiFi.softAP("ESP32CAM-Vision", "12345678");
   log_i("AP started: ESP32CAM-Vision / 12345678 -> 192.168.4.1");
-
-  // STA mode — routerga ham ulanadi (MQTT uchun)
+#else
+  WiFi.mode(WIFI_STA);
+#endif
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   uint32_t wifi_connect_started = millis();
   while (WiFi.status() != WL_CONNECTED &&
@@ -71,8 +76,11 @@ void connect_wifi()
   }
   else
   {
-    log_w("STA failed, AP-only mode (192.168.4.1)");
-    wifi_connected = true; // AP ishlayapti, web server accessible
+#if ENABLE_VISION
+    log_w("STA failed, vision AP-only mode is available at 192.168.4.1");
+#else
+    log_w("Wi-Fi failed, offline sensor/control mode");
+#endif
   }
 }
 
@@ -175,13 +183,6 @@ void setup()
     xTaskCreatePinnedToCore(mqtt_task, "mqtt_task", 8192, nullptr, 2, nullptr, 0);
     ota_setup();
     mqtt_task_started = true;
-#if ENABLE_VISION
-    if (camera_init()) {
-      xTaskCreatePinnedToCore(vision_task, "vision_task", 16384, nullptr, 1, nullptr, 0);
-      log_i("Vision task started on core 0");
-      vision_web_setup();
-    }
-#endif
   }
   else
   {
@@ -192,6 +193,16 @@ void setup()
     lcd.print("Sensors OK");
     delay(1000);
   }
+
+#if ENABLE_VISION
+  if (camera_init())
+  {
+    xTaskCreatePinnedToCore(vision_task, "vision_task", 16384, nullptr, 1, nullptr, 0);
+    log_i("Vision task started on core 0");
+    vision_web_setup();
+    vision_web_started = true;
+  }
+#endif
 }
 
 void loop()
@@ -212,9 +223,12 @@ void loop()
   if (wifi_connected)
   {
     ota_loop();
-#if ENABLE_VISION
-    vision_web_loop();
-#endif
   }
+#if ENABLE_VISION
+  if (vision_web_started)
+  {
+    vision_web_loop();
+  }
+#endif
   vTaskDelay(pdMS_TO_TICKS(50));
 }

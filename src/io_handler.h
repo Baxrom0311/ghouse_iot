@@ -4,6 +4,10 @@
 #include "DHT.h"
 #include "FastLED.h"
 
+#ifndef GREENHOUSE_IO_ENABLED
+#define GREENHOUSE_IO_ENABLED 1
+#endif
+
 #define FAN_PIN 26
 #define SOIL_WATER_PUMP 27
 #define AIR_WATER_PUMP 14

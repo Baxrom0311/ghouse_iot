@@ -170,6 +170,57 @@ size_t AgroDisplay::write(uint8_t value)
     return 1;
 }
 
+#else
+
+AgroDisplay::AgroDisplay()
+{
+}
+
+void AgroDisplay::init()
+{
+    initialized = true;
+}
+
+void AgroDisplay::backlight(bool)
+{
+}
+
+void AgroDisplay::clear()
+{
+    cursor_col = 0;
+    cursor_row = 0;
+}
+
+void AgroDisplay::clearRow(uint8_t row)
+{
+    cursor_col = 0;
+    cursor_row = row;
+}
+
+void AgroDisplay::drawBorder(uint16_t)
+{
+}
+
+void AgroDisplay::setCursor(uint8_t col, uint8_t row)
+{
+    cursor_col = col;
+    cursor_row = row;
+}
+
+void AgroDisplay::setTextColor(uint16_t)
+{
+}
+
+void AgroDisplay::setTextSize(uint8_t)
+{
+}
+
+size_t AgroDisplay::write(uint8_t)
+{
+    cursor_col++;
+    return 1;
+}
+
 #endif
 
 void AgroDisplay::lock()

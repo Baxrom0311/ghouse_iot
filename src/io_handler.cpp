@@ -2,6 +2,19 @@
 #include <display_handler.h>
 #include <math.h>
 
+#if !GREENHOUSE_IO_ENABLED
+
+void io_setup()
+{
+    log_i("Greenhouse IO disabled for this firmware environment");
+}
+
+void io_loop()
+{
+}
+
+#else
+
 DHT dht(DHTPIN, DHTTYPE);
 #if !LED_DRIVER_RELAY
 CRGB leds[NUMLEDS];
@@ -676,3 +689,5 @@ void ai_handler()
         }
     }
 }
+
+#endif // GREENHOUSE_IO_ENABLED
